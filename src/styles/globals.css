@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Semantic theme tokens (plan 3.3). Values are space-separated RGB triplets. */
+@layer base {
+  :root {
+    --color-bg: 248 250 252;
+    --color-surface: 255 255 255;
+    --color-surface-2: 241 245 249;
+    --color-border: 226 232 240;
+    --color-text: 15 23 42;
+    --color-text-muted: 100 116 139;
+    --color-primary: 101 34 245;
+    --color-primary-hover: 87 19 224;
+    --color-primary-soft: 243 241 255;
+    --color-accent: 249 124 7;
+    --color-ring: 116 68 253;
+    --color-overlay: 15 23 42;
+    --overlay-alpha: 0.55;
+    --color-player: 2 6 23;
+  }
+
+  .dark {
+    --color-bg: 11 10 20;
+    --color-surface: 20 18 31;
+    --color-surface-2: 29 26 43;
+    --color-border: 42 38 64;
+    --color-text: 241 240 247;
+    --color-text-muted: 156 152 179;
+    --color-primary: 147 116 255;
+    --color-primary-hover: 182 166 255;
+    --color-primary-soft: 35 26 69;
+    --color-accent: 255 159 32;
+    --color-ring: 147 116 255;
+    --color-overlay: 0 0 0;
+    --overlay-alpha: 0.65;
+    --color-player: 0 0 0;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-sm text-fg antialiased;
+  }
+}
