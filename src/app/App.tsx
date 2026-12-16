@@ -1,7 +1,21 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from 'react-router-dom';
+import { Toaster } from 'sonner';
+
+import { router } from '@/app/router';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 30_000, retry: 2 },
+    mutations: { retry: 0 },
+  },
+});
+
 export function App() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-content items-center justify-center px-4">
-      <h1 className="font-display text-3xl font-bold text-fg">Vidyora Admin</h1>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+      <Toaster />
+    </QueryClientProvider>
   );
 }
