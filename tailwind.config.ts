@@ -12,6 +12,8 @@ const config: Config = {
   darkMode: 'class',
   theme: {
     extend: {
+      // Plan 3.5: 360 (small phones) joins Tailwind's 640/768/1024/1280/1536.
+      screens: { xs: '360px' },
       colors: {
         brand: {
           50: '#F3F1FF',
@@ -37,6 +39,7 @@ const config: Config = {
           700: '#B73B06',
           800: '#942D0C',
           900: '#7A260D',
+          950: '#461002',
         },
         ink: {
           50: '#F8FAFC',
@@ -75,6 +78,22 @@ const config: Config = {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
+      zIndex: {
+        header: '20',
+        drawer: '30',
+        dropdown: '40',
+        player: '45',
+        modal: '50',
+        toast: '60',
+      },
+      spacing: {
+        topbar: '64px',
+        'topbar-mobile': '56px',
+        sidebar: '240px',
+        'sidebar-collapsed': '72px',
+      },
+      transitionDuration: { fast: '120ms', base: '200ms', slow: '320ms' },
+      transitionTimingFunction: { standard: 'cubic-bezier(.2,.8,.2,1)' },
       borderRadius: {
         md: '6px',
         lg: '8px',
@@ -90,6 +109,15 @@ const config: Config = {
       },
       maxWidth: {
         content: '1440px',
+        form: '640px',
+      },
+      backgroundImage: {
+        // Plan 3.3 — Gradients and overlays
+        'gradient-brand': 'linear-gradient(135deg, #6522F5 0%, #4910BC 100%)',
+        'gradient-ember': 'linear-gradient(135deg, #FF9F20 0%, #DD5802 100%)',
+        // Plan 3.3: scrims keep text legible over thumbnails and the player.
+        'thumb-scrim': 'linear-gradient(to top, rgb(0 0 0 / .7), transparent 50%)',
+        'player-scrim': 'linear-gradient(to top, rgb(0 0 0 / .6), transparent 35%)',
       },
       keyframes: {
         shimmer: {
@@ -97,6 +125,10 @@ const config: Config = {
           '100%': { backgroundPosition: '200% 0' },
         },
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        indeterminate: {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(250%)' },
+        },
         'slide-up': {
           from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
@@ -108,6 +140,7 @@ const config: Config = {
       },
       animation: {
         shimmer: 'shimmer 1.4s linear infinite',
+        indeterminate: 'indeterminate 1.4s cubic-bezier(.2,.8,.2,1) infinite',
         'fade-in': 'fade-in 200ms cubic-bezier(.2,.8,.2,1)',
         'slide-up': 'slide-up 320ms cubic-bezier(.2,.8,.2,1)',
         'scale-in': 'scale-in 320ms cubic-bezier(.2,.8,.2,1)',

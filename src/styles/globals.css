@@ -1,3 +1,67 @@
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/fonts/inter-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('/fonts/inter-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('/fonts/inter-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('/fonts/inter-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/fonts/poppins-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('/fonts/poppins-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('/fonts/poppins-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('/fonts/poppins-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,6 +69,7 @@
 /* Semantic theme tokens (plan 3.3). Values are space-separated RGB triplets. */
 @layer base {
   :root {
+    color-scheme: light;
     --color-bg: 248 250 252;
     --color-surface: 255 255 255;
     --color-surface-2: 241 245 249;
@@ -19,9 +84,16 @@
     --color-overlay: 15 23 42;
     --overlay-alpha: 0.55;
     --color-player: 2 6 23;
+    /* Chart series (plan 3.10): brand-600, ember-500, brand-300, info-500, ink-400. */
+    --chart-1: 101 34 245;
+    --chart-2: 249 124 7;
+    --chart-3: 182 166 255;
+    --chart-4: 14 165 233;
+    --chart-5: 148 163 184;
   }
 
   .dark {
+    color-scheme: dark;
     --color-bg: 11 10 20;
     --color-surface: 20 18 31;
     --color-surface-2: 29 26 43;
@@ -36,9 +108,67 @@
     --color-overlay: 0 0 0;
     --overlay-alpha: 0.65;
     --color-player: 0 0 0;
+    --chart-1: 147 116 255;
+    --chart-2: 255 159 32;
+  }
+
+  /* Focus ring offset follows the surface so dark mode has no white halo (plan 3.6). */
+  *,
+  ::before,
+  ::after {
+    --tw-ring-offset-color: rgb(var(--color-surface));
   }
 
   body {
     @apply bg-canvas font-sans text-sm text-fg antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+[data-sonner-toaster][data-sonner-toaster] {
+  z-index: theme('zIndex.toast');
+}
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: theme('transitionDuration.base');
+  transition-timing-function: theme('transitionTimingFunction.standard');
+}
+@media (max-width: 639px) {
+  [data-panel] [role='listbox'] [role='option'] {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-backdrop][data-state='closed'] {
+    animation: backdrop-out theme('transitionDuration.slow')
+      theme('transitionTimingFunction.standard');
+  }
+  [data-panel] {
+    @apply animate-scale-in;
+  }
+  [data-panel='drawer'] {
+    @apply animate-slide-up;
+  }
+  [data-panel][data-state='closed'] {
+    animation: panel-out theme('transitionDuration.slow') theme('transitionTimingFunction.standard');
+  }
+}
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
   }
 }

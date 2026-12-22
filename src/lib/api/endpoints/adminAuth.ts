@@ -14,8 +14,13 @@ export interface AdminChallenge {
   } | null;
 }
 
+export type AdminRole = 'support' | 'moderator' | 'finance' | 'super_admin';
+
 export interface AdminMe {
   display_name: string;
+  role?: AdminRole;
+  roles?: AdminRole[];
+  two_factor_enabled?: boolean;
 }
 
 export interface AdminVerifyPayload {

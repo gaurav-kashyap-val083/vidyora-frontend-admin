@@ -9,9 +9,7 @@ export function AdminPagePlaceholder({ title, screen, description }: Props) {
     <div className="space-y-4">
       <div>
         {screen ? (
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">
-            {screen}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-fg-muted">{screen}</p>
         ) : null}
         <h1 className="mt-2 font-display text-2xl font-bold text-fg">{title}</h1>
         <p className="mt-2 max-w-2xl text-sm text-fg-muted">{description}</p>

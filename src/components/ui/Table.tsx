@@ -15,7 +15,7 @@ export const Table = forwardRef<HTMLTableElement, HTMLAttributes<HTMLTableElemen
     <div className="w-full overflow-x-auto rounded-lg border border-line bg-surface">
       <table
         ref={ref}
-        className={cn('w-full min-w-[640px] border-collapse text-left text-sm', className)}
+        className={cn('w-full min-w-full border-collapse text-left text-sm', className)}
         {...props}
       />
     </div>
@@ -60,7 +60,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLT
         ref={ref}
         scope="col"
         className={cn(
-          'h-10 whitespace-nowrap px-3 py-2 align-middle text-xs font-semibold uppercase tracking-wide text-fg-muted',
+          'h-10 whitespace-nowrap px-3 py-2 align-middle text-xs font-semibold uppercase tracking-wider text-fg-muted',
           className,
         )}
         {...props}

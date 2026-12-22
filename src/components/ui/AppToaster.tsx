@@ -6,9 +6,10 @@ export function AppToaster() {
       position="top-right"
       closeButton
       gap={8}
+      duration={5000}
       toastOptions={{
         classNames: {
-          toast: 'rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-fg shadow-pop',
+          toast: 'rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg shadow-pop',
           title: 'text-sm font-medium text-fg',
           description: 'text-xs text-fg-muted',
           closeButton: 'border-line bg-surface text-fg-muted hover:bg-surface-2 hover:text-fg',

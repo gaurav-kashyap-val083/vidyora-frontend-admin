@@ -31,7 +31,11 @@ export function AdminLoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   if (isPending) {
-    return <div className="text-sm text-fg-muted">Loading...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-fg-muted">
+        Loading...
+      </div>
+    );
   }
 
   if (me) {
@@ -68,9 +72,9 @@ export function AdminLoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-card sm:p-8">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-modal sm:p-8">
         <div className="mb-6 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-700">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
             Vidyora Admin
           </p>
           <h1 className="font-display text-2xl font-bold text-fg">Staff sign in</h1>
@@ -117,14 +121,14 @@ export function AdminLoginPage() {
               <Alert variant="info">
                 Two-factor setup is required for this staff account. Scan the QR code in your
                 authenticator app, then enter the 6-digit code.
-                <div className="mt-3 overflow-hidden rounded-lg border border-line bg-white p-2">
+                <div className="mt-3 overflow-hidden rounded-lg border border-line bg-surface p-2">
                   <img
                     src={challenge.enrollment.qr_image}
                     alt="Two-factor authentication QR code"
                     className="mx-auto h-40 w-40"
                   />
                 </div>
-                <p className="mt-2 break-all font-mono text-[11px] text-fg-muted">
+                <p className="mt-2 break-all font-mono text-xs text-fg-muted">
                   Secret: {challenge.enrollment.secret}
                 </p>
               </Alert>
