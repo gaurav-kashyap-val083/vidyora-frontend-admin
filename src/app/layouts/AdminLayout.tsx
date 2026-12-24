@@ -6,6 +6,7 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
+  type LucideIcon,
   Megaphone,
   Menu,
   Search,
@@ -19,31 +20,54 @@ import {
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useAdminLogout, useAdminMe } from '@/features/auth/useAdminAuth';
+import { hasStaffPermission } from '@/lib/auth/permissions';
+import { useIdleTimeout } from '@/lib/hooks/useIdleTimeout';
 import { cn } from '@/lib/utils/cn';
 
-const navItems = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/users', label: 'Users', icon: Users },
-  { to: '/channels', label: 'Channels', icon: Tv },
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  end?: boolean;
+  permission?: string;
+}
+
+const navItems: NavItem[] = [
+  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true, permission: 'metrics.read' },
+  { to: '/users', label: 'Users', icon: Users, permission: 'users.read' },
+  { to: '/channels', label: 'Channels', icon: Tv, permission: 'channels.read' },
   { to: '/content', label: 'Content', icon: Video },
-  { to: '/moderation', label: 'Moderation', icon: Flag },
-  { to: '/categories', label: 'Categories', icon: FolderTree },
-  { to: '/plans', label: 'Plans', icon: Shield },
+  { to: '/moderation', label: 'Moderation', icon: Flag, permission: 'moderation.read' },
+  { to: '/categories', label: 'Categories', icon: FolderTree, permission: 'moderation.read' },
+  { to: '/plans', label: 'Plans', icon: Shield, permission: 'plans.read' },
   { to: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
   { to: '/payments', label: 'Payments', icon: CreditCard },
   { to: '/coupons', label: 'Coupons', icon: TicketPercent },
-  { to: '/reports', label: 'Reports', icon: FileText },
-  { to: '/announcements', label: 'Announcements', icon: Megaphone },
-  { to: '/audit-logs', label: 'Audit logs', icon: Bell },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/reports', label: 'Reports', icon: FileText, permission: 'reports.read' },
+  {
+    to: '/announcements',
+    label: 'Announcements',
+    icon: Megaphone,
+    permission: 'announcements.write',
+  },
+  { to: '/audit-logs', label: 'Audit logs', icon: Bell, permission: 'audit.read' },
+  { to: '/settings', label: 'Settings', icon: Settings, permission: 'settings.read' },
 ];
 
 export function AdminLayout() {
   const { data: me } = useAdminMe();
   const logout = useAdminLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const visibleItems = navItems.filter(
+    (item) => !item.permission || hasStaffPermission(me, item.permission),
+  );
+
+  useIdleTimeout(() => logout.mutate(), IDLE_TIMEOUT_MS);
 
   return (
     <div className="min-h-screen bg-canvas text-fg">
@@ -74,7 +98,7 @@ export function AdminLayout() {
 
           <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
             <ul className="space-y-1">
-              {navItems.map((item) => {
+              {visibleItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <li key={item.to}>
@@ -103,7 +127,17 @@ export function AdminLayout() {
           <div className="border-t border-line p-3">
             <div className="rounded-lg bg-surface-2 px-3 py-2">
               <p className="truncate text-sm font-medium text-fg">{me?.display_name ?? 'Staff'}</p>
-              <p className="text-xs text-fg-muted">Signed in</p>
+              {me?.roles?.length ? (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {me.roles.map((role) => (
+                    <Badge key={role} variant="primary">
+                      {role.replace(/_/g, ' ')}
+                    </Badge>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-fg-muted">Signed in</p>
+              )}
             </div>
           </div>
         </aside>

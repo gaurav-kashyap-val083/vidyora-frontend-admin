@@ -16,6 +16,8 @@ export interface AdminChallenge {
 
 export interface AdminMe {
   display_name: string;
+  roles?: string[];
+  permissions?: string[];
 }
 
 export interface AdminVerifyPayload {
