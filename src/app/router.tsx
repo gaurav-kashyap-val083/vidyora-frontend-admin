@@ -5,6 +5,7 @@ import { AdminLayout } from '@/app/layouts/AdminLayout';
 import { AdminPagePlaceholder } from '@/components/layout/AdminPagePlaceholder';
 import { AdminLoginPage } from '@/features/auth/AdminLoginPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
+import { PlansPage } from '@/features/plans/PlansPage';
 
 export const router = createBrowserRouter([
   {
@@ -67,16 +68,7 @@ export const router = createBrowserRouter([
               />
             ),
           },
-          {
-            path: 'plans',
-            element: (
-              <AdminPagePlaceholder
-                title="Plans"
-                screen="S-38"
-                description="Plan management will be implemented in the admin plans task."
-              />
-            ),
-          },
+          { path: 'plans', element: <PlansPage /> },
           {
             path: 'subscriptions',
             element: (
