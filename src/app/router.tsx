@@ -56,17 +56,12 @@ export const router = createBrowserRouter([
           guarded('users.read', 'users/:userId', <UserDetailPage />),
           guarded('channels.read', 'channels', <ChannelsPage />),
           guarded('channels.read', 'channels/:channelId', <ChannelDetailPage />),
-          placeholder(
-            'content',
-            'Content',
-            'Platform-wide content management is out of scope for Phase 2 (admin screens S-33–S-45). Creators manage videos and courses in Studio.',
-          ),
           guarded('moderation.read', 'moderation', <ModerationPage />),
+          guardedAny(['moderation.read', 'taxonomy.write'], 'taxonomy', <TaxonomyPage />),
           {
-            path: 'taxonomy',
-            element: <Navigate to="/categories" replace />,
+            path: 'categories',
+            element: <Navigate to="/taxonomy" replace />,
           },
-          guardedAny(['moderation.read', 'taxonomy.write'], 'categories', <TaxonomyPage />),
           guarded('plans.read', 'plans', <PlansPage />),
           placeholder(
             'subscriptions',

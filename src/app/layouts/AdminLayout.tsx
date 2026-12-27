@@ -15,7 +15,6 @@ import {
   TicketPercent,
   Tv,
   Users,
-  Video,
 } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
@@ -23,7 +22,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useAdminLogout, useAdminMe } from '@/features/auth/useAdminAuth';
-import { hasStaffPermission } from '@/lib/auth/permissions';
+import { hasAnyStaffPermission, hasStaffPermission } from '@/lib/auth/permissions';
 import { useIdleTimeout } from '@/lib/hooks/useIdleTimeout';
 import { cn } from '@/lib/utils/cn';
 
@@ -35,15 +34,20 @@ interface NavItem {
   icon: LucideIcon;
   end?: boolean;
   permission?: string;
+  anyOf?: string[];
 }
 
 const navItems: NavItem[] = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true, permission: 'metrics.read' },
   { to: '/users', label: 'Users', icon: Users, permission: 'users.read' },
   { to: '/channels', label: 'Channels', icon: Tv, permission: 'channels.read' },
-  { to: '/content', label: 'Content', icon: Video },
   { to: '/moderation', label: 'Moderation', icon: Flag, permission: 'moderation.read' },
-  { to: '/categories', label: 'Categories', icon: FolderTree, permission: 'moderation.read' },
+  {
+    to: '/taxonomy',
+    label: 'Taxonomy',
+    icon: FolderTree,
+    anyOf: ['moderation.read', 'taxonomy.write'],
+  },
   { to: '/plans', label: 'Plans', icon: Shield, permission: 'plans.read' },
   { to: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
   { to: '/payments', label: 'Payments', icon: CreditCard },
@@ -63,9 +67,15 @@ export function AdminLayout() {
   const { data: me } = useAdminMe();
   const logout = useAdminLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const visibleItems = navItems.filter(
-    (item) => !item.permission || hasStaffPermission(me, item.permission),
-  );
+  const visibleItems = navItems.filter((item) => {
+    if (item.anyOf?.length) {
+      return hasAnyStaffPermission(me, item.anyOf);
+    }
+    if (item.permission) {
+      return hasStaffPermission(me, item.permission);
+    }
+    return true;
+  });
 
   useIdleTimeout(() => logout.mutate(), IDLE_TIMEOUT_MS);
 

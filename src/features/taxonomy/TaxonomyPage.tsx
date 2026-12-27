@@ -13,7 +13,7 @@ export function TaxonomyPage() {
     <div className="space-y-8">
       <PageHeader
         screen="S-41"
-        title="Categories & taxonomy"
+        title="Taxonomy"
         description="Manage categories, merge duplicate tags, and reserve handles."
       />
       <CategoriesSection canWrite={canWrite} />
