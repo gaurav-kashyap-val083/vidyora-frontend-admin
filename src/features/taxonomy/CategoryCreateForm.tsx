@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { adminToast } from '@/components/ui/adminToast';
 import { adminPanelApi } from '@/lib/api/endpoints/adminPanel';
 import { getErrorMessage } from '@/lib/utils/format';
 
@@ -20,7 +21,11 @@ export function CategoryCreateForm() {
       }),
     onSuccess: () => {
       setDraft(EMPTY_DRAFT);
+      adminToast.success('Category created');
       void queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomy', 'categories'] });
+    },
+    onError: (error) => {
+      adminToast.error('Could not create category', getErrorMessage(error) ?? undefined);
     },
   });
   const error = getErrorMessage(create.error);

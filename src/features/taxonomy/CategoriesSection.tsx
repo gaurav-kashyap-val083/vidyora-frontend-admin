@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/Table';
 import { CategoryCreateForm } from '@/features/taxonomy/CategoryCreateForm';
 import { CategoryRow } from '@/features/taxonomy/CategoryRow';
+import { adminToast } from '@/components/ui/adminToast';
 import { adminPanelApi, type AdminCategory } from '@/lib/api/endpoints/adminPanel';
 import { getErrorMessage } from '@/lib/utils/format';
 
@@ -30,7 +31,11 @@ export function CategoriesSection({ canWrite }: { canWrite: boolean }) {
     },
     onSuccess: () => {
       setDeactivating(null);
+      adminToast.success('Category updated');
       void queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomy', 'categories'] });
+    },
+    onError: (error) => {
+      adminToast.error('Could not update category', getErrorMessage(error) ?? undefined);
     },
   });
   const error = getErrorMessage(categories.error ?? patch.error);

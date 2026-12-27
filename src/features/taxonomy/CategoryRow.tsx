@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -21,6 +21,15 @@ export function CategoryRow({
 }) {
   const [name, setName] = useState(category.name);
   const [position, setPosition] = useState(String(category.position));
+
+  useEffect(() => {
+    setName(category.name);
+    setPosition(String(category.position));
+  }, [category.id, category.name, category.position]);
+
+  const positionValue = Number(position);
+  const positionValid =
+    position.trim() !== '' && Number.isFinite(positionValue) && positionValue >= 0;
   const dirty = name !== category.name || position !== String(category.position);
 
   return (
@@ -58,8 +67,8 @@ export function CategoryRow({
           <>
             <Button
               size="sm"
-              disabled={!dirty || !name.trim() || pending}
-              onClick={() => onSave({ name: name.trim(), position: Number(position) })}
+              disabled={!dirty || !name.trim() || !positionValid || pending}
+              onClick={() => onSave({ name: name.trim(), position: positionValue })}
             >
               Save
             </Button>

@@ -5,6 +5,7 @@ import { SelectField, TextAreaField } from '@/components/layout/FormFields';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { adminToast } from '@/components/ui/adminToast';
 import { adminPanelApi } from '@/lib/api/endpoints/adminPanel';
 import { getErrorMessage } from '@/lib/utils/format';
 
@@ -22,7 +23,11 @@ export function AnnouncementForm() {
       }),
     onSuccess: () => {
       setDraft(EMPTY_DRAFT);
+      adminToast.success('Draft saved');
       void queryClient.invalidateQueries({ queryKey: ['admin', 'announcements'] });
+    },
+    onError: (error) => {
+      adminToast.error('Could not save draft', getErrorMessage(error) ?? undefined);
     },
   });
   const error = getErrorMessage(create.error);
