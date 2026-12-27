@@ -26,6 +26,13 @@ function guarded(permission: string, path: string, element: ReactElement): Route
   };
 }
 
+function guardedAny(permissions: string[], path: string, element: ReactElement): RouteObject {
+  return {
+    element: <RequirePermission anyOf={permissions} />,
+    children: [{ path, element }],
+  };
+}
+
 function placeholder(path: string, title: string, description: string, screen?: string) {
   return {
     path,
@@ -52,30 +59,38 @@ export const router = createBrowserRouter([
           placeholder(
             'content',
             'Content',
-            'Content management will be implemented in the admin content task.',
+            'Platform-wide content management is out of scope for Phase 2 (admin screens S-33–S-45). Creators manage videos and courses in Studio.',
           ),
           guarded('moderation.read', 'moderation', <ModerationPage />),
-          guarded('moderation.read', 'categories', <TaxonomyPage />),
+          {
+            path: 'taxonomy',
+            element: <Navigate to="/categories" replace />,
+          },
+          guardedAny(['moderation.read', 'taxonomy.write'], 'categories', <TaxonomyPage />),
           guarded('plans.read', 'plans', <PlansPage />),
           placeholder(
             'subscriptions',
-            'Subscriptions',
-            'Subscription management will be implemented in the admin billing task.',
+            'Subscriptions (not implemented)',
+            'Subscription billing is deferred. No checkout or payment processing in Phase 2.',
           ),
           placeholder(
             'payments',
-            'Payments',
-            'Payments and refunds will be implemented in the admin payments task.',
+            'Payments (not implemented)',
+            'Payments and refunds are deferred. Razorpay/Stripe integration is not part of Phase 2.',
             'S-39',
           ),
           placeholder(
             'coupons',
-            'Coupons',
-            'Coupon management will be implemented in the admin coupons task.',
+            'Coupons (not implemented)',
+            'Coupon management is deferred alongside billing and payments.',
             'S-40',
           ),
           guarded('reports.read', 'reports', <ReportsPage />),
-          guarded('announcements.write', 'announcements', <AnnouncementsPage />),
+          guardedAny(
+            ['announcements.read', 'announcements.write'],
+            'announcements',
+            <AnnouncementsPage />,
+          ),
           guarded('audit.read', 'audit-logs', <AuditLogsPage />),
           guarded('settings.read', 'settings', <SettingsPage />),
         ],

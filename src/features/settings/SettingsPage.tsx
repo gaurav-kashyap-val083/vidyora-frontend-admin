@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/Alert';
 import { useAdminMe } from '@/features/auth/useAdminAuth';
 import { EmailTemplateForm } from '@/features/settings/EmailTemplateForm';
 import { MaintenanceSection } from '@/features/settings/MaintenanceSection';
+import { ApiClientError } from '@/lib/api/client';
 import { adminPanelApi } from '@/lib/api/endpoints/adminPanel';
 import { hasStaffPermission } from '@/lib/auth/permissions';
 import { getErrorMessage } from '@/lib/utils/format';
@@ -24,6 +25,7 @@ export function SettingsPage() {
   });
   const settingsError = getErrorMessage(settings.error);
   const templateError = getErrorMessage(template.error);
+  const templateMissing = template.error instanceof ApiClientError && template.error.status === 404;
 
   return (
     <div className="space-y-6">
@@ -39,7 +41,14 @@ export function SettingsPage() {
 
       <section className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
         <h2 className="text-sm font-semibold text-fg">Welcome email</h2>
-        {templateError ? <Alert variant="error">{templateError}</Alert> : null}
+        {templateMissing ? (
+          <Alert>
+            The welcome email template is not configured yet. Run the platform seed script (
+            <code className="text-xs">python -m scripts.seed</code>) or ask an engineer to create
+            the <code className="text-xs">welcome</code> template in the database.
+          </Alert>
+        ) : null}
+        {templateError && !templateMissing ? <Alert variant="error">{templateError}</Alert> : null}
         {template.isPending ? <p className="text-sm text-fg-muted">Loading template...</p> : null}
         {template.data ? <EmailTemplateForm template={template.data} canWrite={canWrite} /> : null}
       </section>

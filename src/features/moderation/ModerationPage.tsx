@@ -68,7 +68,7 @@ function CaseRow({
 export function ModerationPage() {
   const { data: me } = useAdminMe();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState('open');
+  const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ModerationCase | null>(null);
   const cases = useQuery({
@@ -120,7 +120,15 @@ export function ModerationPage() {
           </TableHeader>
           <TableBody>
             {cases.data.items.length === 0 ? (
-              <TableEmpty colSpan={6} title="Queue is empty" />
+              <TableEmpty
+                colSpan={6}
+                title="No moderation cases"
+                description={
+                  status
+                    ? `No cases with status “${status.replace('_', ' ')}”. Try “All” or another filter.`
+                    : 'No moderation cases exist yet. Cases are created when learners submit content reports.'
+                }
+              />
             ) : null}
             {cases.data.items.map((item) => (
               <CaseRow

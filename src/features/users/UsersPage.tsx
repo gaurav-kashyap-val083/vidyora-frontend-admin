@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { PaginationBar } from '@/components/layout/PaginationBar';
 import { StatusBadge } from '@/components/layout/StatusBadge';
 import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import {
@@ -22,6 +23,15 @@ import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { formatDateTime, getErrorMessage } from '@/lib/utils/format';
 
 const PAGE_SIZE = 20;
+
+function saveCsv(filename: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 function UsersTable({ users }: { users: AdminUserListItem[] }) {
   return (
@@ -68,7 +78,12 @@ export function UsersPage() {
     queryFn: ({ signal }) => adminPanelApi.listUsers({ q, page, page_size: PAGE_SIZE }, signal),
     placeholderData: keepPreviousData,
   });
+  const exportCsv = useMutation({
+    mutationFn: () => adminPanelApi.exportUsersCsv(),
+    onSuccess: (csv) => saveCsv('users.csv', csv),
+  });
   const error = getErrorMessage(usersQuery.error);
+  const exportError = getErrorMessage(exportCsv.error);
 
   return (
     <div className="space-y-6">
@@ -76,7 +91,17 @@ export function UsersPage() {
         screen="S-34"
         title="Users"
         description="Search learner and creator accounts by email, handle, or name."
+        aside={
+          <Button
+            variant="secondary"
+            loading={exportCsv.isPending}
+            onClick={() => exportCsv.mutate()}
+          >
+            Export CSV
+          </Button>
+        }
       />
+      {exportError ? <Alert variant="error">{exportError}</Alert> : null}
       <Input
         label="Search users"
         type="search"

@@ -7,10 +7,15 @@ import { PaginationBar } from '@/components/layout/PaginationBar';
 import { Alert } from '@/components/ui/Alert';
 import { AnnouncementForm } from '@/features/announcements/AnnouncementForm';
 import { AnnouncementsTable } from '@/features/announcements/AnnouncementsTable';
+import { useAdminMe } from '@/features/auth/useAdminAuth';
 import { adminPanelApi, type Announcement } from '@/lib/api/endpoints/adminPanel';
+import { hasStaffPermission } from '@/lib/auth/permissions';
+import { adminToast } from '@/components/ui/adminToast';
 import { getErrorMessage } from '@/lib/utils/format';
 
 export function AnnouncementsPage() {
+  const { data: me } = useAdminMe();
+  const canWrite = hasStaffPermission(me, 'announcements.write');
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [sending, setSending] = useState<Announcement | null>(null);
@@ -23,7 +28,11 @@ export function AnnouncementsPage() {
     mutationFn: (id: string) => adminPanelApi.sendAnnouncement(id),
     onSuccess: () => {
       setSending(null);
+      adminToast.success('Announcement sent');
       void queryClient.invalidateQueries({ queryKey: ['admin', 'announcements'] });
+    },
+    onError: (error) => {
+      adminToast.error('Could not send announcement', getErrorMessage(error) ?? undefined);
     },
   });
   const error = getErrorMessage(announcements.error);
@@ -35,7 +44,7 @@ export function AnnouncementsPage() {
         title="Announcements"
         description="Draft platform announcements and send them when ready."
       />
-      <AnnouncementForm />
+      {canWrite ? <AnnouncementForm /> : <Alert>You have read-only access to announcements.</Alert>}
       {error ? <Alert variant="error">{error}</Alert> : null}
       {announcements.isPending ? (
         <p className="text-sm text-fg-muted">Loading announcements...</p>

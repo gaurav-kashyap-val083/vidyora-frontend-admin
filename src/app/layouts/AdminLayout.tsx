@@ -53,7 +53,7 @@ const navItems: NavItem[] = [
     to: '/announcements',
     label: 'Announcements',
     icon: Megaphone,
-    permission: 'announcements.write',
+    permission: 'announcements.read',
   },
   { to: '/audit-logs', label: 'Audit logs', icon: Bell, permission: 'audit.read' },
   { to: '/settings', label: 'Settings', icon: Settings, permission: 'settings.read' },
