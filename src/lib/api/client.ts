@@ -84,6 +84,52 @@ export function isAdminAuthError(error: unknown): error is ApiClientError {
   );
 }
 
+/** GET (or other) plain-text/admin binary-less downloads such as CSV exports. */
+export async function apiTextRequest(path: string, options: RequestInit = {}): Promise<string> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  const headers = new Headers(options.headers);
+
+  if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      method,
+      headers,
+      credentials: options.credentials ?? 'include',
+      signal: options.signal ?? AbortSignal.timeout(DEFAULT_REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new ApiClientError(0, {
+        error: {
+          code: 'REQUEST_TIMEOUT',
+          message: 'The server took too long to respond. Check your connection and try again.',
+          details: [],
+        },
+        request_id: 'unknown',
+      });
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    const requestId = response.headers.get('X-Request-ID') ?? 'unknown';
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = undefined;
+    }
+    throw new ApiClientError(response.status, toApiErrorBody(response.status, payload, requestId));
+  }
+
+  return response.text();
+}
+
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();
   const headers = new Headers(options.headers);

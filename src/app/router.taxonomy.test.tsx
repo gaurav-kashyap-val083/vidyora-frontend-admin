@@ -19,14 +19,18 @@ function findRoutePath(routes: typeof router.routes, target: string): unknown {
   return undefined;
 }
 
-describe('admin router taxonomy redirect', () => {
-  it('registers /taxonomy as a redirect to /categories', () => {
-    const element = findRoutePath(router.routes, 'taxonomy');
+describe('admin router taxonomy routes', () => {
+  it('registers /categories as a redirect to /taxonomy', () => {
+    const element = findRoutePath(router.routes, 'categories');
     expect(element).toBeDefined();
     expect(isValidElement(element)).toBe(true);
     if (isValidElement(element)) {
       expect(element.type).toBe(Navigate);
-      expect(element.props).toMatchObject({ to: '/categories', replace: true });
+      expect(element.props).toMatchObject({ to: '/taxonomy', replace: true });
     }
+  });
+
+  it('does not register a /content placeholder route', () => {
+    expect(findRoutePath(router.routes, 'content')).toBeUndefined();
   });
 });

@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api/client';
+import { apiRequest, apiTextRequest } from '@/lib/api/client';
 
 export interface PageMeta {
   page: number;
@@ -222,7 +222,7 @@ export const adminPanelApi = {
   unsuspendUser: (userId: string) =>
     apiRequest<void>(`/admin/users/${userId}/unsuspend`, { method: 'POST' }),
 
-  exportUsersCsv: () => apiRequest<string>('/admin/users/export'),
+  exportUsersCsv: () => apiTextRequest('/admin/users/export'),
 
   listChannels: (params: { q?: string; page?: number; page_size?: number }, signal?: AbortSignal) =>
     apiRequest<AdminChannelList>(`/admin/channels${qs(params)}`, { signal }),
