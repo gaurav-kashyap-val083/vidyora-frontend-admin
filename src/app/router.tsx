@@ -4,14 +4,15 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { RequireAdmin } from '@/app/guards/RequireAdmin';
 import { RequirePermission } from '@/app/guards/RequirePermission';
 import { AdminLayout } from '@/app/layouts/AdminLayout';
-import { AdminPagePlaceholder } from '@/components/layout/AdminPagePlaceholder';
 import { AnnouncementsPage } from '@/features/announcements/AnnouncementsPage';
 import { AuditLogsPage } from '@/features/audit/AuditLogsPage';
 import { AdminLoginPage } from '@/features/auth/AdminLoginPage';
 import { ChannelDetailPage } from '@/features/channels/ChannelDetailPage';
 import { ChannelsPage } from '@/features/channels/ChannelsPage';
+import { CouponsPage } from '@/features/coupons/CouponsPage';
 import { ModerationPage } from '@/features/moderation/ModerationPage';
 import { OverviewPage } from '@/features/overview/OverviewPage';
+import { PaymentsPage } from '@/features/payments/PaymentsPage';
 import { PlansPage } from '@/features/plans/PlansPage';
 import { ReportsPage } from '@/features/reports/ReportsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -30,13 +31,6 @@ function guardedAny(permissions: string[], path: string, element: ReactElement):
   return {
     element: <RequirePermission anyOf={permissions} />,
     children: [{ path, element }],
-  };
-}
-
-function placeholder(path: string, title: string, description: string, screen?: string) {
-  return {
-    path,
-    element: <AdminPagePlaceholder title={title} screen={screen} description={description} />,
   };
 }
 
@@ -63,23 +57,18 @@ export const router = createBrowserRouter([
             element: <Navigate to="/taxonomy" replace />,
           },
           guarded('plans.read', 'plans', <PlansPage />),
-          placeholder(
-            'subscriptions',
-            'Subscriptions (not implemented)',
-            'Subscription billing is deferred. No checkout or payment processing in Phase 2.',
-          ),
-          placeholder(
-            'payments',
-            'Payments (not implemented)',
-            'Payments and refunds are deferred. Razorpay/Stripe integration is not part of Phase 2.',
-            'S-39',
-          ),
-          placeholder(
-            'coupons',
-            'Coupons (not implemented)',
-            'Coupon management is deferred alongside billing and payments.',
-            'S-40',
-          ),
+          {
+            path: 'subscriptions',
+            element: <PaymentsPage initialTab="subscriptions" />,
+          },
+          {
+            path: 'payments',
+            element: <PaymentsPage />,
+          },
+          {
+            path: 'coupons',
+            element: <CouponsPage />,
+          },
           guarded('reports.read', 'reports', <ReportsPage />),
           guardedAny(
             ['announcements.read', 'announcements.write'],

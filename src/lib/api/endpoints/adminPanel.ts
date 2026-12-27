@@ -116,8 +116,11 @@ export interface AuditLogList {
 
 export interface AdminCategory {
   id: string;
+  parent_id?: string | null;
   slug: string;
   name: string;
+  icon?: string | null;
+  color?: string | null;
   position: number;
   is_active: boolean;
 }

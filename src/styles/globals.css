@@ -11,13 +11,13 @@
     --color-border: 226 232 240;
     --color-text: 15 23 42;
     --color-text-muted: 100 116 139;
-    --color-primary: 101 34 245;
-    --color-primary-hover: 87 19 224;
-    --color-primary-soft: 243 241 255;
+    --color-primary: 91 33 182;
+    --color-primary-hover: 76 29 149;
+    --color-primary-soft: 243 238 255;
     --color-accent: 249 124 7;
-    --color-ring: 116 68 253;
+    --color-ring: 109 40 217;
     --color-overlay: 15 23 42;
-    --overlay-alpha: 0.55;
+    --overlay-alpha: 0.45;
     --color-player: 2 6 23;
   }
 

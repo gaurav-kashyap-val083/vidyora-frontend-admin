@@ -27,32 +27,35 @@ export function ReservedHandleForm() {
 
   return (
     <form
-      className="space-y-2"
+      className="space-y-2 rounded-xl border border-line bg-surface p-4 shadow-xs"
       onSubmit={(event) => {
         event.preventDefault();
         create.mutate();
       }}
     >
       {error ? <Alert variant="error">{error}</Alert> : null}
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-end gap-3">
         <Input
-          label="Handle"
+          label="Handle to reserve"
+          placeholder="admin"
           required
           minLength={3}
           maxLength={30}
           pattern="[A-Za-z0-9._]{3,30}"
           title="3–30 letters, digits, dots, or underscores"
+          containerClassName="w-56"
           value={draft.handle}
           onChange={(event) => setDraft((prev) => ({ ...prev, handle: event.target.value }))}
         />
         <Input
           label="Reason (optional)"
           maxLength={100}
+          containerClassName="min-w-[220px] flex-1"
           value={draft.reason}
           onChange={(event) => setDraft((prev) => ({ ...prev, reason: event.target.value }))}
         />
         <Button type="submit" loading={create.isPending}>
-          Reserve
+          Reserve handle
         </Button>
       </div>
     </form>
