@@ -1,32 +1,39 @@
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
-  Bell,
+  ChevronDown,
   CreditCard,
   FileText,
   Flag,
-  FolderTree,
-  LayoutDashboard,
+  LayoutGrid,
   LogOut,
   type LucideIcon,
   Megaphone,
   Menu,
-  Search,
+  Moon,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ScrollText,
   Settings,
-  Shield,
+  Sun,
+  Tag,
   TicketPercent,
   Tv,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 
+import { Avatar } from '@/components/layout/Avatar';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { useAdminLogout, useAdminMe } from '@/features/auth/useAdminAuth';
 import { hasAnyStaffPermission, hasStaffPermission } from '@/lib/auth/permissions';
 import { useIdleTimeout } from '@/lib/hooks/useIdleTimeout';
 import { cn } from '@/lib/utils/cn';
 
 const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+const THEME_STORAGE_KEY = 'vidyora_admin_theme';
+const SIDEBAR_COLLAPSED_KEY = 'vidyora_admin_sidebar_collapsed';
 
 interface NavItem {
   to: string;
@@ -37,51 +44,122 @@ interface NavItem {
   anyOf?: string[];
 }
 
-const navItems: NavItem[] = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true, permission: 'metrics.read' },
-  { to: '/users', label: 'Users', icon: Users, permission: 'users.read' },
-  { to: '/channels', label: 'Channels', icon: Tv, permission: 'channels.read' },
-  { to: '/moderation', label: 'Moderation', icon: Flag, permission: 'moderation.read' },
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
   {
-    to: '/taxonomy',
-    label: 'Taxonomy',
-    icon: FolderTree,
-    anyOf: ['moderation.read', 'taxonomy.write'],
+    label: 'OPERATE',
+    items: [
+      { to: '/', label: 'Overview', icon: LayoutGrid, end: true, permission: 'metrics.read' },
+      { to: '/users', label: 'Users', icon: Users, permission: 'users.read' },
+      { to: '/channels', label: 'Channels', icon: Tv, permission: 'channels.read' },
+      { to: '/moderation', label: 'Moderation', icon: Flag, permission: 'moderation.read' },
+      {
+        to: '/taxonomy',
+        label: 'Taxonomy',
+        icon: Network,
+        anyOf: ['moderation.read', 'taxonomy.write'],
+      },
+    ],
   },
-  { to: '/plans', label: 'Plans', icon: Shield, permission: 'plans.read' },
-  { to: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
-  { to: '/payments', label: 'Payments', icon: CreditCard },
-  { to: '/coupons', label: 'Coupons', icon: TicketPercent },
-  { to: '/reports', label: 'Reports', icon: FileText, permission: 'reports.read' },
   {
-    to: '/announcements',
-    label: 'Announcements',
-    icon: Megaphone,
-    permission: 'announcements.read',
+    label: 'MONEY',
+    items: [
+      { to: '/plans', label: 'Plans & pricing', icon: Tag, permission: 'plans.read' },
+      { to: '/subscriptions', label: 'Subscriptions', icon: CreditCard },
+      { to: '/payments', label: 'Payments', icon: CreditCard },
+      { to: '/coupons', label: 'Coupons', icon: TicketPercent },
+      { to: '/reports', label: 'Reports', icon: FileText, permission: 'reports.read' },
+    ],
   },
-  { to: '/audit-logs', label: 'Audit logs', icon: Bell, permission: 'audit.read' },
-  { to: '/settings', label: 'Settings', icon: Settings, permission: 'settings.read' },
+  {
+    label: 'PLATFORM',
+    items: [
+      {
+        to: '/announcements',
+        label: 'Announcements',
+        icon: Megaphone,
+        anyOf: ['announcements.read', 'announcements.write'],
+      },
+      { to: '/audit-logs', label: 'Audit logs', icon: ScrollText, permission: 'audit.read' },
+      { to: '/settings', label: 'Settings', icon: Settings, permission: 'settings.read' },
+    ],
+  },
 ];
+
+function getEnvironmentLabel(): { label: string; isNonProd: boolean } {
+  const mode = (import.meta.env.VITE_APP_ENV as string | undefined) || import.meta.env.MODE;
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  if (mode === 'production' && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+    return { label: 'Production', isNonProd: false };
+  }
+
+  if (mode === 'staging') {
+    return { label: 'Staging', isNonProd: true };
+  }
+
+  return { label: 'Local', isNonProd: true };
+}
 
 export function AdminLayout() {
   const { data: me } = useAdminMe();
   const logout = useAdminLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const visibleItems = navItems.filter((item) => {
-    if (item.anyOf?.length) {
-      return hasAnyStaffPermission(me, item.anyOf);
+
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
     }
-    if (item.permission) {
-      return hasStaffPermission(me, item.permission);
-    }
-    return true;
   });
+
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+  }, [darkMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0');
+    } catch {
+      // Ignore storage failures.
+    }
+  }, [collapsed]);
 
   useIdleTimeout(() => logout.mutate(), IDLE_TIMEOUT_MS);
 
+  const env = getEnvironmentLabel();
+
   return (
-    <div className="min-h-screen bg-canvas text-fg">
-      <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col bg-canvas text-fg">
+      {env.isNonProd ? (
+        <div
+          role="note"
+          className="flex h-7 items-center justify-center border-b border-amber-200 bg-amber-100/90 px-4 text-center text-xs font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-200"
+        >
+          {env.label} environment. Data here is not real customer data.
+        </div>
+      ) : null}
+
+      <div className="flex min-h-0 flex-1">
         {mobileOpen ? (
           <button
             type="button"
@@ -93,105 +171,181 @@ export function AdminLayout() {
 
         <aside
           className={cn(
-            'fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-line bg-surface transition-transform lg:static lg:translate-x-0',
+            'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line bg-surface transition-all duration-200 lg:static lg:translate-x-0',
+            collapsed ? 'lg:w-[70px]' : 'w-60',
             mobileOpen ? 'translate-x-0' : '-translate-x-full',
           )}
         >
-          <div className="flex h-16 items-center border-b border-line px-5">
-            <div>
-              <p className="font-display text-lg font-bold tracking-tight text-fg">Vidyora</p>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-muted">
-                Admin
+          <div
+            className={cn(
+              'flex h-14 shrink-0 items-center border-b border-line px-4',
+              collapsed && 'lg:justify-center lg:px-2',
+            )}
+          >
+            <div className={cn(collapsed && 'lg:text-center')}>
+              <p className="font-display text-lg font-bold leading-tight tracking-tight text-fg">
+                {collapsed ? 'V' : 'Vidyora'}
               </p>
+
+              {!collapsed ? (
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-muted">
+                  ADMIN
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
-            <ul className="space-y-1">
-              {visibleItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <li key={item.to}>
-                    <NavLink
-                      to={item.to}
-                      end={item.end}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition',
-                          isActive
-                            ? 'bg-primary-soft text-primary'
-                            : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
-                        )
-                      }
-                    >
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
+          <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
+            {navGroups.map((group) => {
+              const items = group.items.filter((item) => {
+                if (item.anyOf) return hasAnyStaffPermission(me, item.anyOf);
+                if (item.permission) return hasStaffPermission(me, item.permission);
+                return true;
+              });
+
+              if (items.length === 0) return null;
+
+              return (
+                <div key={group.label}>
+                  {!collapsed ? (
+                    <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-fg-muted/80">
+                      {group.label}
+                    </p>
+                  ) : null}
+
+                  <ul className="space-y-0.5">
+                    {items.map((item) => {
+                      const Icon = item.icon;
+
+                      return (
+                        <li key={item.to}>
+                          <NavLink
+                            to={item.to}
+                            end={item.end}
+                            title={collapsed ? item.label : undefined}
+                            onClick={() => setMobileOpen(false)}
+                            className={({ isActive }) =>
+                              cn(
+                                'flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors',
+                                collapsed && 'lg:justify-center lg:px-2',
+                                isActive
+                                  ? 'bg-primary-soft text-primary'
+                                  : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+                              )
+                            }
+                          >
+                            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                            {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                          </NavLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
           </nav>
 
-          <div className="border-t border-line p-3">
-            <div className="rounded-lg bg-surface-2 px-3 py-2">
-              <p className="truncate text-sm font-medium text-fg">{me?.display_name ?? 'Staff'}</p>
-              {me?.roles?.length ? (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {me.roles.map((role) => (
-                    <Badge key={role} variant="primary">
-                      {role.replace(/_/g, ' ')}
-                    </Badge>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-fg-muted">Signed in</p>
+          <div className="hidden border-t border-line p-2.5 lg:flex">
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className={cn(
+                'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-fg-muted transition hover:bg-surface-2 hover:text-fg',
+                collapsed && 'mx-auto',
               )}
-            </div>
+            >
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose aria-hidden="true" className="h-4 w-4" />
+              )}
+            </button>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6">
-            <button
-              type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line text-fg-muted hover:bg-surface-2 hover:text-fg lg:hidden"
-              aria-label="Open navigation"
-              onClick={() => setMobileOpen(true)}
-            >
-              <Menu aria-hidden="true" className="h-5 w-5" />
-            </button>
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line text-fg-muted hover:bg-surface-2 hover:text-fg lg:hidden"
+                aria-label="Open navigation"
+                onClick={() => setMobileOpen(true)}
+              >
+                <Menu aria-hidden="true" className="h-4 w-4" />
+              </button>
 
-            <div className="min-w-0 flex-1">
-              <label htmlFor="admin-search" className="sr-only">
-                Search users, channels, videos, payments
-              </label>
-              <div className="relative max-w-md">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted"
-                />
-                <input
-                  id="admin-search"
-                  type="search"
-                  placeholder="Search users, channels, videos, payments"
-                  className="h-10 w-full rounded-lg border border-line bg-surface-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  readOnly
-                />
-              </div>
+              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
+                {env.label}
+              </span>
             </div>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void logout.mutateAsync().catch(() => undefined)}
-              loading={logout.isPending}
-              aria-label="Sign out"
-            >
-              <LogOut aria-hidden="true" className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign out</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                onClick={() => setDarkMode((prev) => !prev)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-2 hover:text-fg"
+              >
+                {darkMode ? (
+                  <Sun aria-hidden="true" className="h-4 w-4" />
+                ) : (
+                  <Moon aria-hidden="true" className="h-4 w-4" />
+                )}
+              </button>
+
+              <DropdownMenu.Root>
+                <DropdownMenu.Trigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-fg transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Avatar name={me?.display_name ?? 'Super Admin'} size="sm" />
+                    <span className="hidden max-w-[140px] truncate sm:inline">
+                      {me?.display_name ?? 'Super Admin'}
+                    </span>
+                    <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-fg-muted" />
+                  </button>
+                </DropdownMenu.Trigger>
+
+                <DropdownMenu.Portal>
+                  <DropdownMenu.Content
+                    align="end"
+                    sideOffset={6}
+                    className="z-50 w-56 rounded-xl border border-line bg-surface p-2 shadow-pop"
+                  >
+                    <div className="border-b border-line px-2 pb-2 pt-1">
+                      <p className="truncate text-sm font-semibold text-fg">
+                        {me?.display_name ?? 'Staff'}
+                      </p>
+
+                      {me?.roles?.length ? (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {me.roles.map((role) => (
+                            <Badge key={role} variant="primary">
+                              {role.replace(/_/g, ' ')}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-fg-muted">Signed in</p>
+                      )}
+                    </div>
+
+                    <DropdownMenu.Item
+                      disabled={logout.isPending}
+                      onSelect={() => void logout.mutateAsync().catch(() => undefined)}
+                      className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-danger-600 outline-none hover:bg-danger-50 focus:bg-danger-50"
+                    >
+                      <LogOut aria-hidden="true" className="h-4 w-4" />
+                      <span>Sign out</span>
+                    </DropdownMenu.Item>
+                  </DropdownMenu.Content>
+                </DropdownMenu.Portal>
+              </DropdownMenu.Root>
+            </div>
           </header>
 
           <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">

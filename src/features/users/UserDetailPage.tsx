@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
+import { Avatar } from '@/components/layout/Avatar';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/components/layout/StatusBadge';
 import { Alert } from '@/components/ui/Alert';
@@ -22,17 +24,33 @@ function UserProfile({ user }: { user: AdminUserDetail }) {
   ];
 
   return (
-    <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
-      <StatusBadge status={user.status} />
-      <dl className="grid gap-3 sm:grid-cols-3">
+    <div className="space-y-5 rounded-xl border border-line bg-surface p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <div className="flex items-center gap-3">
+          <Avatar name={user.display_name} />
+          <div>
+            <p className="font-semibold text-fg">{user.display_name}</p>
+            <p className="text-xs text-fg-muted">@{user.handle}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <StatusBadge status={user.status} />
+          {!user.email_verified ? <StatusBadge status="unverified" /> : null}
+        </div>
+      </div>
+
+      <dl className="grid gap-4 sm:grid-cols-3">
         {rows.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs font-medium text-fg-muted">{label}</dt>
-            <dd className="break-words text-sm text-fg">{value}</dd>
+            <dd className="mt-0.5 break-words text-sm text-fg">{value}</dd>
           </div>
         ))}
       </dl>
-      <UserModerationActions user={user} />
+
+      <div className="border-t border-line pt-4">
+        <UserModerationActions user={user} />
+      </div>
     </div>
   );
 }
@@ -45,21 +63,18 @@ function UserActivity({ userId }: { userId: string }) {
   const error = getErrorMessage(activity.error);
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
       <h2 className="text-sm font-semibold text-fg">Activity audit</h2>
       {error ? <Alert variant="error">{error}</Alert> : null}
       {activity.isPending ? <p className="text-sm text-fg-muted">Loading activity...</p> : null}
       {activity.data?.items.length === 0 ? (
         <p className="text-sm text-fg-muted">No audit entries for this user.</p>
       ) : null}
-      <ul className="space-y-2">
+      <ul className="divide-y divide-line/80">
         {activity.data?.items.map((log) => (
-          <li
-            key={log.id}
-            className="flex flex-wrap justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-          >
+          <li key={log.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm">
             <span className="font-medium text-fg">{log.action}</span>
-            <span className="text-fg-muted">{formatDateTime(log.occurred_at)}</span>
+            <span className="text-xs text-fg-muted">{formatDateTime(log.occurred_at)}</span>
           </li>
         ))}
       </ul>
@@ -76,12 +91,20 @@ export function UserDetailPage() {
   const error = getErrorMessage(userQuery.error);
 
   return (
-    <div className="space-y-6">
-      <Link className="text-sm text-primary hover:underline" to="/users">
-        ← Back to users
+    <div className="space-y-5">
+      <Link
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted transition hover:text-primary"
+        to="/users"
+      >
+        <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+        <span>Back to users</span>
       </Link>
       <PageHeader
-        screen="S-35"
+        breadcrumbs={[
+          { label: 'Admin', to: '/' },
+          { label: 'Users', to: '/users' },
+          { label: userQuery.data?.display_name ?? 'User detail' },
+        ]}
         title={userQuery.data?.display_name ?? 'User detail'}
         description="Account profile, enforcement actions, and audit history."
       />

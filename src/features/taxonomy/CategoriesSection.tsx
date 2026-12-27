@@ -4,20 +4,28 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/layout/ConfirmDialog';
 import { Alert } from '@/components/ui/Alert';
 import {
-  Table,
-  TableBody,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/Table';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/Dialog';
+import { Table, TableBody, TableEmpty } from '@/components/ui/Table';
+import { adminToast } from '@/components/ui/adminToast';
 import { CategoryCreateForm } from '@/features/taxonomy/CategoryCreateForm';
 import { CategoryRow } from '@/features/taxonomy/CategoryRow';
-import { adminToast } from '@/components/ui/adminToast';
 import { adminPanelApi, type AdminCategory } from '@/lib/api/endpoints/adminPanel';
 import { getErrorMessage } from '@/lib/utils/format';
 
-export function CategoriesSection({ canWrite }: { canWrite: boolean }) {
+export function CategoriesSection({
+  canWrite,
+  createOpen = false,
+  onCloseCreate,
+}: {
+  canWrite: boolean;
+  createOpen?: boolean;
+  onCloseCreate?: () => void;
+}) {
   const queryClient = useQueryClient();
   const [deactivating, setDeactivating] = useState<AdminCategory | null>(null);
   const categories = useQuery({
@@ -41,24 +49,19 @@ export function CategoriesSection({ canWrite }: { canWrite: boolean }) {
   const error = getErrorMessage(categories.error ?? patch.error);
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-fg">Categories</h2>
+    <section className="space-y-4">
       {error ? <Alert variant="error">{error}</Alert> : null}
-      {canWrite ? <CategoryCreateForm /> : null}
       {categories.isPending ? <p className="text-sm text-fg-muted">Loading categories...</p> : null}
+
       {categories.data ? (
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Position</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
           <TableBody>
             {categories.data.length === 0 ? (
-              <TableEmpty colSpan={4} title="No categories yet" />
+              <TableEmpty
+                colSpan={4}
+                title="No categories yet"
+                description="Add your first category to organise platform content."
+              />
             ) : null}
             {categories.data.map((category) => (
               <CategoryRow
@@ -77,6 +80,24 @@ export function CategoriesSection({ canWrite }: { canWrite: boolean }) {
           </TableBody>
         </Table>
       ) : null}
+
+      <Dialog
+        open={createOpen}
+        onOpenChange={(next) => (!next && onCloseCreate ? onCloseCreate() : undefined)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add category</DialogTitle>
+            <DialogDescription>
+              Create a top-level catalogue category with a URL-friendly slug.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4">
+            <CategoryCreateForm onCreated={onCloseCreate} />
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ConfirmDialog
         open={deactivating !== null}
         title="Deactivate category"

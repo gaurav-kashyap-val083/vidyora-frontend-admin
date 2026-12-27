@@ -22,16 +22,11 @@ function TagSelect({
   onChange: (id: string) => void;
 }) {
   return (
-    <SelectField
-      label={label}
-      className="w-56"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    >
+    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)}>
       <option value="">Select a tag</option>
       {tags.map((tag) => (
         <option key={tag.id} value={tag.id}>
-          {tag.name} ({tag.usage_count})
+          {tag.slug} — {tag.name} ({tag.usage_count})
         </option>
       ))}
     </SelectField>
@@ -44,11 +39,13 @@ export function TagsSection({ canWrite }: { canWrite: boolean }) {
   const [sourceId, setSourceId] = useState('');
   const [targetId, setTargetId] = useState('');
   const [confirming, setConfirming] = useState(false);
+
   const q = useDebouncedValue(search.trim());
   const tags = useQuery({
     queryKey: ['admin', 'taxonomy', 'tags', q],
     queryFn: ({ signal }) => adminPanelApi.listTags(q, signal),
   });
+
   const merge = useMutation({
     mutationFn: () => adminPanelApi.mergeTag(sourceId, targetId),
     onSuccess: () => {
@@ -58,47 +55,82 @@ export function TagsSection({ canWrite }: { canWrite: boolean }) {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'taxonomy', 'tags'] });
     },
   });
+
   const list = tags.data ?? [];
   const source = list.find((tag) => tag.id === sourceId);
   const target = list.find((tag) => tag.id === targetId);
   const error = getErrorMessage(tags.error);
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-fg">Tags</h2>
-      {error ? <Alert variant="error">{error}</Alert> : null}
-      <Input
-        label="Search tags"
-        type="search"
-        containerClassName="max-w-md"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {tags.isPending ? <p className="text-sm text-fg-muted">Loading tags...</p> : null}
-      {tags.data?.length === 0 ? <p className="text-sm text-fg-muted">No tags found.</p> : null}
-      <ul className="flex flex-wrap gap-2 text-sm">
-        {list.map((tag) => (
-          <li key={tag.id} className="rounded-full border border-line bg-surface px-3 py-1">
-            {tag.name} <span className="text-fg-muted">· {tag.usage_count}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,520px)_1fr]">
       {canWrite ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <TagSelect label="Merge tag" tags={list} value={sourceId} onChange={setSourceId} />
-          <TagSelect label="Into tag" tags={list} value={targetId} onChange={setTargetId} />
+        <section className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
+          <div>
+            <h2 className="text-sm font-semibold text-fg">Merge tags</h2>
+            <p className="mt-1 text-xs text-fg-muted">
+              Every video and course using the first tag moves to the second, then the first tag is
+              retired. This can&apos;t be undone.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <TagSelect
+              label="Tag to merge (slug)"
+              tags={list}
+              value={sourceId}
+              onChange={setSourceId}
+            />
+            <TagSelect
+              label="Merge into (slug)"
+              tags={list}
+              value={targetId}
+              onChange={setTargetId}
+            />
+          </div>
+
           <Button
-            variant="secondary"
             disabled={!source || !target || source.id === target.id}
             onClick={() => {
               merge.reset();
               setConfirming(true);
             }}
           >
-            Merge
+            Review merge
           </Button>
-        </div>
+        </section>
       ) : null}
+
+      <section className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-fg">Available tags</h2>
+          <Input
+            label="Search tags"
+            hideLabel
+            type="search"
+            placeholder="Filter tags..."
+            containerClassName="w-56"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        {error ? <Alert variant="error">{error}</Alert> : null}
+        {tags.isPending ? <p className="text-sm text-fg-muted">Loading tags...</p> : null}
+        {tags.data?.length === 0 ? (
+          <p className="py-6 text-center text-xs text-fg-muted">No tags found.</p>
+        ) : null}
+        <ul className="flex flex-wrap gap-2 text-xs">
+          {list.map((tag) => (
+            <li
+              key={tag.id}
+              className="rounded-full border border-line bg-surface-2/60 px-3 py-1 font-medium text-fg"
+            >
+              <span>{tag.slug}</span>
+              <span className="ml-1.5 text-fg-muted">· {tag.usage_count}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <ConfirmDialog
         open={confirming}
         title="Merge tags"
@@ -110,6 +142,6 @@ export function TagsSection({ canWrite }: { canWrite: boolean }) {
         onClose={() => setConfirming(false)}
         onConfirm={() => merge.mutate()}
       />
-    </section>
+    </div>
   );
 }
