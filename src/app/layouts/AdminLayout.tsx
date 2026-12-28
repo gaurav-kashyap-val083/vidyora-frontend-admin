@@ -149,17 +149,8 @@ export function AdminLayout() {
   const env = getEnvironmentLabel();
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-fg">
-      {env.isNonProd ? (
-        <div
-          role="note"
-          className="flex h-7 items-center justify-center border-b border-amber-200 bg-amber-100/90 px-4 text-center text-xs font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-200"
-        >
-          {env.label} environment. Data here is not real customer data.
-        </div>
-      ) : null}
-
-      <div className="flex min-h-0 flex-1">
+    <div className="min-h-screen bg-canvas text-fg">
+      <div className="flex min-h-screen">
         {mobileOpen ? (
           <button
             type="button"

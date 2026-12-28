@@ -32,8 +32,8 @@ describe('AdminLayout', () => {
     );
 
     expect(
-      screen.getByText(/Local environment\. Data here is not real customer data\./i),
-    ).toBeInTheDocument();
+      screen.queryByText(/Local environment\. Data here is not real customer data\./i),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('OPERATE')).toBeInTheDocument();
     expect(screen.getByText('MONEY')).toBeInTheDocument();
     expect(screen.getByText('PLATFORM')).toBeInTheDocument();
