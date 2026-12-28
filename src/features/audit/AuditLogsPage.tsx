@@ -1,68 +1,22 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ScrollText } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
+import { useState } from 'react';
 
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PaginationBar } from '@/components/layout/PaginationBar';
 import { TableToolbar, type ColumnToggle } from '@/components/layout/TableToolbar';
 import { Alert } from '@/components/ui/Alert';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableEmpty,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/Table';
-import { adminPanelApi, type AuditLog } from '@/lib/api/endpoints/adminPanel';
+import { Button } from '@/components/ui/Button';
+import { AuditLogTable } from '@/features/audit/AuditLogTable';
+import { saveCsv } from '@/features/audit/auditCsv';
+import { adminPanelApi } from '@/lib/api/endpoints/adminPanel';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
-import { formatDateTime, getErrorMessage } from '@/lib/utils/format';
+import { getErrorMessage } from '@/lib/utils/format';
 
 const PAGE_SIZE = 20;
 
 const FIELD_CLASS =
   'h-9 rounded-lg border border-line bg-surface px-2.5 text-sm text-fg placeholder:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-function AuditRow({ log, visibleCols }: { log: AuditLog; visibleCols: Record<string, boolean> }) {
-  return (
-    <TableRow>
-      <TableCell className="whitespace-nowrap text-fg-muted">
-        {formatDateTime(log.occurred_at)}
-      </TableCell>
-      {visibleCols.actor ? (
-        <TableCell className="font-mono text-xs text-fg-muted">
-          {log.actor_id ?? 'System'}
-        </TableCell>
-      ) : null}
-      {visibleCols.action ? (
-        <TableCell className="font-medium text-fg">{log.action}</TableCell>
-      ) : null}
-      {visibleCols.target ? (
-        <TableCell>
-          <div className="text-fg">{log.target_type}</div>
-          <div className="font-mono text-xs text-fg-muted">{log.target_id ?? '—'}</div>
-        </TableCell>
-      ) : null}
-      {visibleCols.details ? (
-        <TableCell>
-          {log.before || log.after ? (
-            <details>
-              <summary className="cursor-pointer text-xs font-medium text-primary">
-                View changes
-              </summary>
-              <pre className="mt-2 max-w-md overflow-x-auto rounded-lg bg-surface-2 p-2 text-xs text-fg-muted">
-                {JSON.stringify({ before: log.before, after: log.after }, null, 2)}
-              </pre>
-            </details>
-          ) : (
-            <span className="text-fg-muted">—</span>
-          )}
-        </TableCell>
-      ) : null}
-    </TableRow>
-  );
-}
 
 export function AuditLogsPage() {
   const [actorFilter, setActorFilter] = useState('');
@@ -76,69 +30,45 @@ export function AuditLogsPage() {
     actor: true,
     action: true,
     target: true,
+    ip: true,
     details: true,
   });
   const [page, setPage] = useState(1);
 
-  const serverQuery = useDebouncedValue(
-    actionFilter.trim() || targetTypeFilter.trim() || targetIdFilter.trim() || actorFilter.trim(),
-  );
+  const actor = useDebouncedValue(actorFilter.trim());
+  const action = useDebouncedValue(actionFilter.trim());
+  const targetType = useDebouncedValue(targetTypeFilter.trim());
+  const targetId = useDebouncedValue(targetIdFilter.trim());
+  const filters = {
+    actor: actor || undefined,
+    action: action || undefined,
+    target_type: targetType || undefined,
+    target_id: targetId || undefined,
+    from: fromDate || undefined,
+    to: toDate || undefined,
+  };
 
   const logs = useQuery({
-    queryKey: ['admin', 'audit-logs', serverQuery, page],
+    queryKey: ['admin', 'audit-logs', filters, page],
     queryFn: ({ signal }) =>
-      adminPanelApi.listAuditLogs({ q: serverQuery, page, page_size: PAGE_SIZE }, signal),
+      adminPanelApi.listAuditLogs({ ...filters, page, page_size: PAGE_SIZE }, signal),
     placeholderData: keepPreviousData,
   });
-
-  const filteredLogs = useMemo(() => {
-    const items = logs.data?.items ?? [];
-    const actorNeedle = actorFilter.trim().toLowerCase();
-    const actionNeedle = actionFilter.trim().toLowerCase();
-    const targetTypeNeedle = targetTypeFilter.trim().toLowerCase();
-    const targetIdNeedle = targetIdFilter.trim().toLowerCase();
-    const fromTime = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
-    const toTime = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
-
-    return items.filter((log) => {
-      if (actorNeedle && !(log.actor_id ?? '').toLowerCase().includes(actorNeedle)) return false;
-      if (actionNeedle && !log.action.toLowerCase().includes(actionNeedle)) return false;
-      if (targetTypeNeedle && !log.target_type.toLowerCase().includes(targetTypeNeedle))
-        return false;
-      if (targetIdNeedle && !(log.target_id ?? '').toLowerCase().includes(targetIdNeedle))
-        return false;
-      if (fromTime !== null || toTime !== null) {
-        const ts = new Date(log.occurred_at).getTime();
-        if (fromTime !== null && ts < fromTime) return false;
-        if (toTime !== null && ts > toTime) return false;
-      }
-      return true;
-    });
-  }, [
-    logs.data?.items,
-    actorFilter,
-    actionFilter,
-    targetTypeFilter,
-    targetIdFilter,
-    fromDate,
-    toDate,
-  ]);
+  const exportCsv = useMutation({
+    mutationFn: () => adminPanelApi.exportAuditLogsCsv(filters),
+    onSuccess: (csv) => saveCsv('audit-logs.csv', csv),
+  });
 
   const columns: ColumnToggle[] = [
     { key: 'actor', label: 'Actor', visible: visibleCols.actor },
     { key: 'action', label: 'Action', visible: visibleCols.action },
     { key: 'target', label: 'Target', visible: visibleCols.target },
+    { key: 'ip', label: 'IP', visible: visibleCols.ip },
     { key: 'details', label: 'Details', visible: visibleCols.details },
   ];
 
-  const activeColCount =
-    1 +
-    (visibleCols.actor ? 1 : 0) +
-    (visibleCols.action ? 1 : 0) +
-    (visibleCols.target ? 1 : 0) +
-    (visibleCols.details ? 1 : 0);
-
   const error = getErrorMessage(logs.error);
+  const exportError = getErrorMessage(exportCsv.error);
 
   return (
     <div className="space-y-5">
@@ -146,7 +76,19 @@ export function AuditLogsPage() {
         breadcrumb="Audit log"
         title="Audit log"
         description="A permanent record of admin and sensitive actions. Entries can't be edited or deleted."
+        aside={
+          <Button
+            variant="secondary"
+            loading={exportCsv.isPending}
+            onClick={() => exportCsv.mutate()}
+          >
+            <Download aria-hidden="true" className="h-4 w-4" />
+            <span>Export CSV</span>
+          </Button>
+        }
       />
+
+      {exportError ? <Alert variant="error">{exportError}</Alert> : null}
 
       <TableToolbar
         dense={dense}
@@ -232,7 +174,10 @@ export function AuditLogsPage() {
             id="audit-from"
             type="date"
             value={fromDate}
-            onChange={(event) => setFromDate(event.target.value)}
+            onChange={(event) => {
+              setFromDate(event.target.value);
+              setPage(1);
+            }}
             className={FIELD_CLASS}
           />
         </div>
@@ -245,7 +190,10 @@ export function AuditLogsPage() {
             id="audit-to"
             type="date"
             value={toDate}
-            onChange={(event) => setToDate(event.target.value)}
+            onChange={(event) => {
+              setToDate(event.target.value);
+              setPage(1);
+            }}
             className={FIELD_CLASS}
           />
         </div>
@@ -254,30 +202,7 @@ export function AuditLogsPage() {
       {error ? <Alert variant="error">{error}</Alert> : null}
       {logs.isPending ? <p className="text-sm text-fg-muted">Loading audit logs...</p> : null}
       {logs.data ? (
-        <Table dense={dense}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Time</TableHead>
-              {visibleCols.actor ? <TableHead>Actor</TableHead> : null}
-              {visibleCols.action ? <TableHead>Action</TableHead> : null}
-              {visibleCols.target ? <TableHead>Target</TableHead> : null}
-              {visibleCols.details ? <TableHead>Details</TableHead> : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredLogs.length === 0 ? (
-              <TableEmpty
-                colSpan={activeColCount}
-                icon={<ScrollText className="h-6 w-6" />}
-                title="No entries match these filters"
-                description="Widen the date range or clear the filters."
-              />
-            ) : null}
-            {filteredLogs.map((log) => (
-              <AuditRow key={log.id} log={log} visibleCols={visibleCols} />
-            ))}
-          </TableBody>
-        </Table>
+        <AuditLogTable logs={logs.data.items} dense={dense} visibleCols={visibleCols} />
       ) : null}
 
       <PaginationBar meta={logs.data?.meta} onPageChange={setPage} alwaysShow />

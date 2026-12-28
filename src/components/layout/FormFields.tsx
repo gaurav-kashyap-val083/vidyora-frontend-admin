@@ -27,15 +27,16 @@ export function SelectField({
 export function TextAreaField({
   label,
   className,
+  fieldClassName,
   ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; fieldClassName?: string }) {
   const id = useId();
   return (
     <div className={cn('space-y-1', className)}>
       <label htmlFor={id} className="block text-xs font-medium text-fg">
         {label}
       </label>
-      <textarea id={id} className={cn(FIELD_CLASS, 'py-2')} rows={4} {...props} />
+      <textarea id={id} className={cn(FIELD_CLASS, 'py-2', fieldClassName)} rows={4} {...props} />
     </div>
   );
 }

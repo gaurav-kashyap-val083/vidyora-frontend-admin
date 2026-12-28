@@ -1,6 +1,5 @@
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { Download, MoreHorizontal, Search, Users as UsersIcon } from 'lucide-react';
+import { Download, Search, Users as UsersIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -20,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/Table';
+import { UserListActions } from '@/features/users/UserListActions';
 import { adminPanelApi, type AdminUserListItem } from '@/lib/api/endpoints/adminPanel';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { formatDate, getErrorMessage } from '@/lib/utils/format';
@@ -114,33 +114,7 @@ function UsersTable({
               </TableCell>
             ) : null}
             <TableCell className="text-right">
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`Actions for ${user.display_name}`}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-muted transition hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    align="end"
-                    sideOffset={4}
-                    className="z-50 min-w-[150px] rounded-xl border border-line bg-surface p-1 shadow-pop"
-                  >
-                    <DropdownMenu.Item asChild>
-                      <Link
-                        to={`/users/${user.id}`}
-                        className="flex cursor-pointer items-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-fg outline-none hover:bg-surface-2"
-                      >
-                        View user profile
-                      </Link>
-                    </DropdownMenu.Item>
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
+              <UserListActions user={user} />
             </TableCell>
           </TableRow>
         ))}

@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/Table';
+import { audienceLabel } from '@/features/announcements/announcementAudience';
 import type { Announcement } from '@/lib/api/endpoints/adminPanel';
 import { formatDateTime } from '@/lib/utils/format';
 
@@ -33,6 +34,7 @@ export function AnnouncementsTable({
         <TableRow>
           <TableHead>Title</TableHead>
           <TableHead>Channel</TableHead>
+          <TableHead>Audience</TableHead>
           <TableHead>Scheduled</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right">
@@ -43,7 +45,7 @@ export function AnnouncementsTable({
       <TableBody>
         {items.length === 0 ? (
           <TableEmpty
-            colSpan={5}
+            colSpan={6}
             icon={<Megaphone className="h-6 w-6" />}
             title="No announcements here yet"
             description="Write the first one to reach your creators or learners."
@@ -61,6 +63,7 @@ export function AnnouncementsTable({
               <div className="line-clamp-2 max-w-md text-xs text-fg-muted">{item.body}</div>
             </TableCell>
             <TableCell className="capitalize text-fg-muted">{item.delivery}</TableCell>
+            <TableCell className="text-fg-muted">{audienceLabel(item.audience)}</TableCell>
             <TableCell className="whitespace-nowrap text-fg-muted">
               {formatDateTime(item.sent_at ?? item.scheduled_at)}
             </TableCell>

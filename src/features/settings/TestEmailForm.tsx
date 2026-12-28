@@ -16,27 +16,27 @@ export function TestEmailForm({ templateKey }: { templateKey: string }) {
 
   return (
     <form
-      className="space-y-2 border-t border-line pt-3"
+      className="space-y-3 border-t border-line pt-4"
       onSubmit={(event) => {
         event.preventDefault();
         test.mutate();
       }}
     >
+      <h3 className="text-sm font-semibold text-fg">Test send</h3>
       {error ? <Alert variant="error">{error}</Alert> : null}
       {test.data ? <Alert variant="success">{test.data.message}</Alert> : null}
-      <div className="flex flex-wrap items-end gap-2">
-        <Input
-          label="Send test of saved template to"
-          type="email"
-          required
-          containerClassName="w-72"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <Button type="submit" variant="secondary" loading={test.isPending}>
-          Send test
-        </Button>
-      </div>
+      <Input
+        label="Send test of saved template to"
+        type="email"
+        required
+        maxLength={254}
+        placeholder="name@example.com"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      <Button type="submit" variant="secondary" className="w-full" loading={test.isPending}>
+        Send test
+      </Button>
     </form>
   );
 }

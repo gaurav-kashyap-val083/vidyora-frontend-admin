@@ -92,6 +92,29 @@ export interface ModerationCase {
   updated_at: string;
 }
 
+export interface AdminVideo {
+  id: string;
+  public_id: string;
+  title: string;
+  channel_id: string;
+  channel_handle: string;
+  channel_name: string;
+  status: string;
+  visibility: string;
+  publish_state: string;
+  moderation_state: string;
+  age_restricted: boolean;
+  view_count: number;
+  created_at: string;
+}
+
+export interface AdminVideoList {
+  items: AdminVideo[];
+  meta: PageMeta;
+}
+
+export type AdminVideoModerateAction = 'hide' | 'remove' | 'restore' | 'age_restrict';
+
 export interface ModerationCaseList {
   items: ModerationCase[];
   meta: PageMeta;
@@ -101,12 +124,25 @@ export interface AuditLog {
   id: number;
   occurred_at: string;
   actor_id?: string | null;
+  actor_ip?: string | null;
   action: string;
   target_type: string;
   target_id?: string | null;
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
   request_id?: string | null;
+}
+
+export interface AuditLogQuery {
+  q?: string;
+  actor?: string;
+  action?: string;
+  target_type?: string;
+  target_id?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  page_size?: number;
 }
 
 export interface AuditLogList {
@@ -149,11 +185,21 @@ export interface SiteSettings {
   maintenance_message?: string | null;
 }
 
+export type AnnouncementSegment =
+  'all_users' | 'all_creators' | 'plan_subscribers' | 'past_due_owners' | 'country';
+
+export interface AnnouncementAudience {
+  segment: AnnouncementSegment;
+  plan_id?: string;
+  country_code?: string;
+}
+
 export interface Announcement {
   id: string;
   title: string;
   body: string;
   delivery: string;
+  audience?: AnnouncementAudience | Record<string, never>;
   status: string;
   scheduled_at?: string | null;
   sent_at?: string | null;
@@ -225,6 +271,9 @@ export const adminPanelApi = {
   unsuspendUser: (userId: string) =>
     apiRequest<void>(`/admin/users/${userId}/unsuspend`, { method: 'POST' }),
 
+  sendPasswordReset: (userId: string) =>
+    apiRequest<void>(`/admin/users/${userId}/password-reset`, { method: 'POST' }),
+
   exportUsersCsv: () => apiTextRequest('/admin/users/export'),
 
   listChannels: (params: { q?: string; page?: number; page_size?: number }, signal?: AbortSignal) =>
@@ -249,6 +298,20 @@ export const adminPanelApi = {
     apiRequest<AdminChannelDetail>(`/admin/channels/${channelId}/plan-override`, {
       method: 'POST',
       body: JSON.stringify({ plan_id, reason }),
+    }),
+
+  listAdminVideos: (
+    params: { q?: string; moderation_state?: string; page?: number; page_size?: number },
+    signal?: AbortSignal,
+  ) => apiRequest<AdminVideoList>(`/admin/videos${qs(params)}`, { signal }),
+
+  moderateAdminVideo: (
+    videoId: string,
+    body: { action: AdminVideoModerateAction; reason_code: string; note?: string | null },
+  ) =>
+    apiRequest<AdminVideo>(`/admin/videos/${videoId}/moderate`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     }),
 
   listModerationCases: (
@@ -307,14 +370,44 @@ export const adminPanelApi = {
   deleteReservedHandle: (handle: string) =>
     apiRequest<void>(`/admin/reserved-handles/${encodeURIComponent(handle)}`, { method: 'DELETE' }),
 
-  listAuditLogs: (
-    params: { q?: string; page?: number; page_size?: number },
-    signal?: AbortSignal,
-  ) => apiRequest<AuditLogList>(`/admin/audit-logs${qs(params)}`, { signal }),
+  listAuditLogs: (params: AuditLogQuery, signal?: AbortSignal) =>
+    apiRequest<AuditLogList>(
+      `/admin/audit-logs${qs({
+        q: params.q,
+        actor: params.actor,
+        action: params.action,
+        target_type: params.target_type,
+        target_id: params.target_id,
+        from: params.from,
+        to: params.to,
+        page: params.page,
+        page_size: params.page_size,
+      })}`,
+      { signal },
+    ),
+
+  exportAuditLogsCsv: (params: Omit<AuditLogQuery, 'page' | 'page_size'> = {}) =>
+    apiTextRequest(
+      `/admin/audit-logs/export${qs({
+        q: params.q,
+        actor: params.actor,
+        action: params.action,
+        target_type: params.target_type,
+        target_id: params.target_id,
+        from: params.from,
+        to: params.to,
+      })}`,
+    ),
 
   getSettings: (signal?: AbortSignal) => apiRequest<SiteSettings>('/admin/settings', { signal }),
 
-  patchSettings: (body: { maintenance_mode?: boolean; maintenance_message?: string | null }) =>
+  patchSettings: (body: {
+    maintenance_mode?: boolean;
+    maintenance_message?: string | null;
+    platform_name?: string;
+    support_email?: string;
+    default_currency?: string;
+  }) =>
     apiRequest<SiteSettings>('/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(body),
@@ -344,7 +437,8 @@ export const adminPanelApi = {
   createAnnouncement: (body: {
     title: string;
     body: string;
-    delivery?: 'banner' | 'email';
+    delivery?: 'banner' | 'email' | 'both';
+    audience: AnnouncementAudience;
     scheduled_at?: string | null;
   }) =>
     apiRequest<Announcement>('/admin/announcements', {

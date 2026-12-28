@@ -29,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/Table';
 import { adminToast } from '@/components/ui/adminToast';
+import { PlanPriceEditor } from '@/features/plans/PlanPriceEditor';
 import {
   adminPlansApi,
   type AdminPlan,
@@ -79,6 +80,7 @@ function FeatureField({
       <div className="flex items-center justify-between gap-3 rounded-lg border border-line/80 px-3 py-2">
         <span className="text-sm text-fg">{item.description}</span>
         <Switch
+          aria-label={item.description}
           checked={Boolean(value)}
           disabled={disabled}
           onCheckedChange={(checked) => onChange(checked)}
@@ -117,7 +119,12 @@ function ToggleRow({
         <p className="text-sm font-medium text-fg">{label}</p>
         <p className="text-xs text-fg-muted">{description}</p>
       </div>
-      <Switch checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+      <Switch
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+      />
     </div>
   );
 }
@@ -601,6 +608,8 @@ export function PlansPage() {
                   Save plan details
                 </Button>
               </div>
+
+              <PlanPriceEditor plan={editingPlan} />
 
               <div className="space-y-3 border-t border-line pt-4">
                 <h3 className="text-sm font-semibold text-fg">Feature limits</h3>

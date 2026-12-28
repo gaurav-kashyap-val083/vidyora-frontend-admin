@@ -81,4 +81,13 @@ export const adminPlansApi = {
       method: 'PUT',
       body: JSON.stringify({ features }),
     }),
+
+  addPrice: (
+    planId: string,
+    payload: { interval: 'month' | 'year'; currency: 'INR' | 'USD'; amount_minor: number },
+  ) =>
+    apiRequest<AdminPlan>(`/admin/plans/${encodeURIComponent(planId)}/prices`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

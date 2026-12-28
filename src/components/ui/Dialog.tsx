@@ -39,7 +39,8 @@ export const DialogContent = forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-surface p-5 shadow-modal focus:outline-none data-[state=open]:animate-scale-in',
+          // Center with auto margins so the scale-in transform cannot override positioning.
+          'fixed inset-0 z-50 m-auto h-fit w-[calc(100%-2rem)] max-w-lg rounded-xl border border-line bg-surface p-5 shadow-modal focus:outline-none data-[state=open]:animate-scale-in',
           className,
         )}
         {...props}

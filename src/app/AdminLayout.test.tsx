@@ -21,7 +21,7 @@ vi.mock('@/features/auth/useAdminAuth', () => ({
 }));
 
 describe('AdminLayout', () => {
-  it('renders grouped sidebar navigation, local banner, and header profile', () => {
+  it('renders grouped sidebar navigation and header profile without an environment banner', () => {
     const queryClient = new QueryClient();
     render(
       <QueryClientProvider client={queryClient}>
@@ -34,6 +34,7 @@ describe('AdminLayout', () => {
     expect(
       screen.queryByText(/Local environment\. Data here is not real customer data\./i),
     ).not.toBeInTheDocument();
+    expect(screen.getByText('Local')).toBeInTheDocument();
     expect(screen.getByText('OPERATE')).toBeInTheDocument();
     expect(screen.getByText('MONEY')).toBeInTheDocument();
     expect(screen.getByText('PLATFORM')).toBeInTheDocument();

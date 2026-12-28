@@ -26,9 +26,7 @@ import {
 } from '@/lib/api/endpoints/adminPanel';
 import { formatBytes, formatDateTime, getErrorMessage } from '@/lib/utils/format';
 
-type PeriodOption = '7d' | '30d' | '90d';
 type TrendMetric = 'new_users' | 'active_creators' | 'uploads';
-type Granularity = 'day' | 'week';
 
 const SELECT_CLASS =
   'h-9 rounded-lg border border-line bg-surface px-3 text-sm text-fg shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -120,10 +118,7 @@ function HealthSection({
 }
 
 export function OverviewPage() {
-  const [period, setPeriod] = useState<PeriodOption>('7d');
   const [trendMetric, setTrendMetric] = useState<TrendMetric>('new_users');
-  const [trendRange, setTrendRange] = useState<PeriodOption>('30d');
-  const [granularity, setGranularity] = useState<Granularity>('day');
 
   const overview = useQuery({
     queryKey: ['admin', 'metrics', 'overview'],
@@ -186,19 +181,7 @@ export function OverviewPage() {
       <PageHeader
         breadcrumb="Overview"
         title="Platform overview"
-        description="Platform-wide numbers and how the system is holding up."
-        aside={
-          <select
-            aria-label="Overview period"
-            className={SELECT_CLASS}
-            value={period}
-            onChange={(event) => setPeriod(event.target.value as PeriodOption)}
-          >
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="90d">Last 90 days</option>
-          </select>
-        }
+        description="Latest platform snapshot from the daily analytics rollup."
       />
 
       {error ? <Alert variant="error">Could not load overview metrics. {error}</Alert> : null}
@@ -269,13 +252,7 @@ export function OverviewPage() {
                     : trendMetric === 'active_creators'
                       ? 'Active creators'
                       : 'Uploads'}
-                  ,{' '}
-                  {trendRange === '7d'
-                    ? 'last 7 days'
-                    : trendRange === '30d'
-                      ? 'last 30 days'
-                      : 'last 90 days'}
-                  {data.day ? ` (${data.day})` : ''}
+                  {data.day ? ` on ${data.day}` : ' from the latest rollup'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -288,25 +265,6 @@ export function OverviewPage() {
                   <option value="new_users">New users</option>
                   <option value="active_creators">Active creators</option>
                   <option value="uploads">Uploads</option>
-                </select>
-                <select
-                  aria-label="Trend range"
-                  className={SELECT_CLASS}
-                  value={trendRange}
-                  onChange={(event) => setTrendRange(event.target.value as PeriodOption)}
-                >
-                  <option value="30d">Last 30 days</option>
-                  <option value="7d">Last 7 days</option>
-                  <option value="90d">Last 90 days</option>
-                </select>
-                <select
-                  aria-label="Trend granularity"
-                  className={SELECT_CLASS}
-                  value={granularity}
-                  onChange={(event) => setGranularity(event.target.value as Granularity)}
-                >
-                  <option value="day">By day</option>
-                  <option value="week">By week</option>
                 </select>
               </div>
             </div>
@@ -339,8 +297,8 @@ export function OverviewPage() {
               </ResponsiveContainer>
             </div>
             <p className="mt-2 text-xs text-fg-muted">
-              Showing latest aggregate rollup snapshot. Multi-day trend series API is not yet
-              exposed.
+              Showing the latest daily rollup snapshot. The overview API does not accept a period or
+              return a multi-day series.
             </p>
           </section>
 
@@ -395,10 +353,12 @@ export function OverviewPage() {
             <section className="flex flex-col rounded-xl border border-line bg-surface p-5 shadow-xs">
               <div>
                 <h2 className="text-sm font-semibold text-fg">Revenue and MRR</h2>
-                <p className="mt-0.5 text-xs text-fg-muted">By currency, last 7 days</p>
+                <p className="mt-0.5 text-xs text-fg-muted">
+                  Not included in the overview snapshot
+                </p>
               </div>
               <div className="flex flex-1 items-center justify-center py-12 text-center text-sm font-medium text-fg-muted">
-                No revenue recorded for this period yet.
+                Revenue is not available from the overview API.
               </div>
             </section>
           </div>

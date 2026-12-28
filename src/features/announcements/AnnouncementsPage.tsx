@@ -44,9 +44,11 @@ export function AnnouncementsPage() {
 
   const send = useMutation({
     mutationFn: (id: string) => adminPanelApi.sendAnnouncement(id),
-    onSuccess: () => {
+    onSuccess: (result) => {
       setSending(null);
-      adminToast.success('Announcement sent');
+      adminToast.success(
+        result.status === 'scheduled' ? 'Announcement scheduled' : 'Announcement sent',
+      );
       void queryClient.invalidateQueries({ queryKey: ['admin', 'announcements'] });
     },
     onError: (error) => {
@@ -141,7 +143,11 @@ export function AnnouncementsPage() {
         open={sending !== null}
         title="Send announcement"
         description={`Send "${sending?.title ?? ''}" by ${sending?.delivery ?? ''}? This cannot be undone.`}
-        confirmLabel="Send now"
+        confirmLabel={
+          sending?.scheduled_at && Date.parse(sending.scheduled_at) > Date.now()
+            ? 'Schedule'
+            : 'Send now'
+        }
         danger
         pending={send.isPending}
         error={getErrorMessage(send.error)}

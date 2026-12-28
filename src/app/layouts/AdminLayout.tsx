@@ -90,25 +90,34 @@ const navGroups: NavGroup[] = [
   },
 ];
 
-function getEnvironmentLabel(): { label: string; isNonProd: boolean } {
+function getEnvironmentLabel(): { label: string } {
   const mode = (import.meta.env.VITE_APP_ENV as string | undefined) || import.meta.env.MODE;
   const host = typeof window !== 'undefined' ? window.location.hostname : '';
 
   if (mode === 'production' && !host.includes('localhost') && !host.includes('127.0.0.1')) {
-    return { label: 'Production', isNonProd: false };
+    return { label: 'Production' };
   }
 
   if (mode === 'staging') {
-    return { label: 'Staging', isNonProd: true };
+    return { label: 'Staging' };
   }
 
-  return { label: 'Local', isNonProd: true };
+  return { label: 'Local' };
 }
 
 export function AdminLayout() {
   const { data: me } = useAdminMe();
   const logout = useAdminLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mobileOpen]);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
@@ -149,8 +158,14 @@ export function AdminLayout() {
   const env = getEnvironmentLabel();
 
   return (
-    <div className="min-h-screen bg-canvas text-fg">
-      <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col bg-canvas text-fg">
+      <a
+        href="#content"
+        className="fixed left-2 top-2 z-50 -translate-y-[150%] rounded-lg bg-surface p-3 focus:translate-y-0 focus:ring-2 focus:ring-ring"
+      >
+        Skip to content
+      </a>
+      <div className="flex min-h-0 flex-1">
         {mobileOpen ? (
           <button
             type="button"
@@ -164,7 +179,7 @@ export function AdminLayout() {
           className={cn(
             'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line bg-surface transition-all duration-200 lg:static lg:translate-x-0',
             collapsed ? 'lg:w-[70px]' : 'w-60',
-            mobileOpen ? 'translate-x-0' : '-translate-x-full',
+            mobileOpen ? 'translate-x-0' : '-translate-x-full max-lg:invisible',
           )}
         >
           <div
@@ -339,7 +354,7 @@ export function AdminLayout() {
             </div>
           </header>
 
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main id="content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-content">
               <Outlet />
             </div>

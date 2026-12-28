@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Flag, Video } from 'lucide-react';
+import { Flag } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/Table';
 import { useAdminMe } from '@/features/auth/useAdminAuth';
 import { CaseActionDialog } from '@/features/moderation/CaseActionDialog';
+import { VideoModerationPanel } from '@/features/moderation/VideoModerationPanel';
 import { adminPanelApi, type ModerationCase } from '@/lib/api/endpoints/adminPanel';
 import { hasStaffPermission } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils/cn';
@@ -334,14 +335,7 @@ export function ModerationPage() {
           <PaginationBar meta={cases.data?.meta} onPageChange={setPage} alwaysShow />
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-surface px-6 py-14 text-center shadow-xs">
-          <Video className="mb-3 h-7 w-7 text-fg-muted" aria-hidden="true" />
-          <p className="text-sm font-semibold text-fg">Direct video moderation is not connected</p>
-          <p className="mt-1 max-w-md text-xs text-fg-muted">
-            The backend currently exposes reported content through the Case queue endpoint. Switch
-            back to Case queue to review reported videos.
-          </p>
-        </div>
+        <VideoModerationPanel />
       )}
 
       {selected ? (

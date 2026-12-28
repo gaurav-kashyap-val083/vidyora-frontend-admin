@@ -22,7 +22,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
 ) {
   return (
     <TableDensityContext.Provider value={dense}>
-      <div className="w-full overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
+      <div className="relative w-full overflow-x-auto rounded-xl border border-line bg-surface shadow-xs">
         <table
           ref={ref}
           className={cn('w-full min-w-[640px] border-collapse text-left text-sm', className)}

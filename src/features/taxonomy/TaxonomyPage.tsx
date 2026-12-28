@@ -21,7 +21,6 @@ export function TaxonomyPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        screen="S-41"
         title="Taxonomy"
         description="Manage categories, merge duplicate tags, and reserve handles."
         aside={

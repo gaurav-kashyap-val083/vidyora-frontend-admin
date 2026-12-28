@@ -1,30 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
-import { SelectField } from '@/components/layout/FormFields';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { UnderlineTabs } from '@/components/layout/UnderlineTabs';
 import { Alert } from '@/components/ui/Alert';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { adminToast } from '@/components/ui/adminToast';
 import { useAdminMe } from '@/features/auth/useAdminAuth';
 import { EmailTemplateForm } from '@/features/settings/EmailTemplateForm';
+import { GeneralSettingsForm } from '@/features/settings/GeneralSettingsForm';
 import { MaintenanceSection } from '@/features/settings/MaintenanceSection';
 import { ApiClientError } from '@/lib/api/client';
-import { adminPanelApi, type SiteSetting } from '@/lib/api/endpoints/adminPanel';
+import { adminPanelApi } from '@/lib/api/endpoints/adminPanel';
 import { hasStaffPermission } from '@/lib/auth/permissions';
 import { getErrorMessage } from '@/lib/utils/format';
 
 const TEMPLATE_KEY = 'welcome';
 
 type SettingsTab = 'general' | 'branding' | 'uploads' | 'feature_flags' | 'maintenance' | 'email';
-
-function findSetting(items: SiteSetting[], key: string): string {
-  const match = items.find((item) => item.key === key);
-  if (!match || match.value == null) return '';
-  return typeof match.value === 'string' ? match.value : JSON.stringify(match.value);
-}
 
 export function SettingsPage() {
   const { data: me } = useAdminMe();
@@ -41,13 +32,6 @@ export function SettingsPage() {
   });
 
   const items = useMemo(() => settings.data?.items ?? [], [settings.data?.items]);
-  const [platformName, setPlatformName] = useState('');
-  const [supportEmail, setSupportEmail] = useState('');
-  const [defaultCurrency, setDefaultCurrency] = useState('');
-
-  const resolvedPlatformName = platformName || findSetting(items, 'platform_name');
-  const resolvedSupportEmail = supportEmail || findSetting(items, 'support_email');
-  const resolvedCurrency = defaultCurrency || findSetting(items, 'default_currency');
 
   const settingsError = getErrorMessage(settings.error);
   const templateError = getErrorMessage(template.error);
@@ -67,10 +51,10 @@ export function SettingsPage() {
         tabs={[
           { id: 'general', label: 'General' },
           { id: 'branding', label: 'Branding' },
+          { id: 'email', label: 'Email' },
           { id: 'uploads', label: 'Uploads' },
           { id: 'feature_flags', label: 'Feature flags' },
           { id: 'maintenance', label: 'Maintenance' },
-          { id: 'email', label: 'Email templates' },
         ]}
       />
 
@@ -80,43 +64,7 @@ export function SettingsPage() {
 
       <div className={tab === 'general' ? 'max-w-lg space-y-4' : 'hidden'}>
         <p className="text-xs text-fg-muted">Names and contact details shown across the product.</p>
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            adminToast.info(
-              'General settings endpoint not available',
-              'The backend PATCH /admin/settings endpoint currently supports maintenance_mode and maintenance_message.',
-            );
-          }}
-        >
-          <Input
-            label="Platform name"
-            hint="Leave empty to use the default."
-            disabled={!canWrite}
-            value={resolvedPlatformName}
-            onChange={(event) => setPlatformName(event.target.value)}
-          />
-          <Input
-            label="Support email"
-            hint="Leave empty to use the default."
-            type="email"
-            disabled={!canWrite}
-            value={resolvedSupportEmail}
-            onChange={(event) => setSupportEmail(event.target.value)}
-          />
-          <SelectField
-            label="Default currency"
-            disabled={!canWrite}
-            value={resolvedCurrency}
-            onChange={(event) => setDefaultCurrency(event.target.value)}
-          >
-            <option value="">Use default</option>
-            <option value="INR">INR</option>
-            <option value="USD">USD</option>
-          </SelectField>
-          {canWrite ? <Button type="submit">Save general</Button> : null}
-        </form>
+        {settings.data ? <GeneralSettingsForm items={items} canWrite={canWrite} /> : null}
       </div>
 
       <div className={tab === 'branding' ? 'max-w-lg space-y-3' : 'hidden'}>
@@ -165,8 +113,8 @@ export function SettingsPage() {
         {settings.data ? <MaintenanceSection settings={settings.data} canWrite={canWrite} /> : null}
       </div>
 
-      <div className={tab === 'email' ? 'max-w-2xl' : 'hidden'}>
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-xs">
+      <div className={tab === 'email' ? undefined : 'hidden'}>
+        <section className="space-y-4">
           <h2 className="text-sm font-semibold text-fg">Welcome email</h2>
           {templateMissing ? (
             <Alert>
